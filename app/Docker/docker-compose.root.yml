@@ -1,0 +1,329 @@
+# Plantilla del docker-compose raíz.
+#
+# El agente no puede escribir en la raíz. Copiar manualmente:
+#   Copy-Item app\Docker\docker-compose.root.yml docker-compose.yml
+#   Copy-Item app\Docker\dockerignore.root .dockerignore
+#
+# Los puertos del host son configurables para no chocar con servicios locales:
+# - MySQL: 3307 por defecto (la MariaDB local usa 3306).
+# - Redis: 6380 por defecto.
+# - Laravel (solo inspección): 8080.
+# - FastAPI: 8000; mock DIAN: 8001.
+# Dentro de la red Docker los servicios usan mysql:3306 y redis:6379.
+
+x-php-build: &php-build
+  build:
+    context: .
+    dockerfile: app/Docker/php/Dockerfile
+  image: invoices-250k-php:local
+
+x-python-build: &python-build
+  build:
+    context: .
+    dockerfile: app/Docker/python/Dockerfile
+  image: invoices-250k-python:local
+
+x-php-env: &php-env
+  APP_ENV: local
+  APP_DEBUG: "false"
+  # Clave exclusivamente demo. Decodifica a 32 bytes:
+  # "demo-invoices-app-key-32-bytes!!". No usar en producción.
+  APP_KEY: "base64:ZGVtby1pbnZvaWNlcy1hcHAta2V5LTMyLWJ5dGVzISE="
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: info
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_DATABASE: invoices
+  DB_USERNAME: invoices
+  DB_PASSWORD: invoices
+  DB_URL: ""
+  QUEUE_CONNECTION: redis
+  REDIS_CLIENT: phpredis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_QUEUE: signing
+  REDIS_QUEUE_RETRY_AFTER: "240"
+  CACHE_STORE: array
+  SESSION_DRIVER: array
+  FASTAPI_URL: http://fastapi:8000
+  PHP_CLI_SERVER_WORKERS: "4"
+
+x-python-env: &python-env
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_USER: invoices
+  DB_PASSWORD: invoices
+  DB_NAME: invoices
+  REDIS_URL: redis://redis:6379/0
+  MOCK_PROVIDER_URL: http://mock-dian:8000
+  FASTAPI_URL: http://fastapi:8000
+  CONTINGENCY_JSONL_PATH: /data/contingency.jsonl
+  LOG_LEVEL: INFO
+
+services:
+  mysql:
+    image: mysql:8.0
+    command:
+      - --transaction-isolation=READ-COMMITTED
+      - --max-connections=300
+      - --innodb-buffer-pool-size=256M
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: invoices
+      MYSQL_USER: invoices
+      MYSQL_PASSWORD: invoices
+    ports:
+      - "${MYSQL_HOST_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uinvoices -pinvoices --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "${REDIS_HOST_PORT:-6380}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  # Base de pruebas Laravel. Servicio aislado: NO está en las dependencias de
+  # app/worker/relay/reconciler/fastapi/setup. Solo se arranca cuando el usuario
+  # ejecuta los tests con overrides (-e) apuntando a mysql-test.
+  mysql-test:
+    image: mysql:8.0
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: estupendo-test
+      MYSQL_ROOT_HOST: "%"
+    command:
+      - --transaction-isolation=READ-COMMITTED
+      - --max-connections=300
+      - --innodb-buffer-pool-size=256M
+    ports:
+      - "${MYSQL_TEST_HOST_PORT:-3308}:3306"
+    volumes:
+      - mysql_test_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+    restart: unless-stopped
+
+  setup:
+    <<: *php-build
+    environment: *php-env
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - >-
+        php artisan migrate --force &&
+        php artisan invoices:seed --count=250000 --chunk=1000 --if-empty
+    restart: "no"
+
+  app:
+    <<: *php-build
+    environment: *php-env
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+    ports:
+      - "${APP_HTTP_PORT:-8080}:8000"
+    volumes:
+      # Solo en `app`: `.dockerignore` excluye `.env.*`, así que el perfil TEST
+      # se monta en solo lectura desde la raíz del proyecto.
+      - ./.env.TEST:/var/www/html/.env.TEST:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    init: true
+    restart: unless-stopped
+
+  worker:
+    <<: *php-build
+    environment: *php-env
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command:
+      - php
+      - artisan
+      - queue:work
+      - redis
+      - --queue=signing
+      - --tries=5
+      - --timeout=180
+      - --sleep=1
+    init: true
+    stop_grace_period: 30s
+    # Tres procesos queue:work en paralelo. Compose v2 respeta deploy.replicas
+    # en `up`; si el runtime lo ignora, usar `--scale worker=3`.
+    deploy:
+      replicas: 3
+    restart: unless-stopped
+
+  relay:
+    <<: *php-build
+    environment: *php-env
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command:
+      - php
+      - artisan
+      - invoices:relay-outbox
+      - --watch
+      - --batch=500
+      - --sleep-ms=200
+    init: true
+    restart: unless-stopped
+
+  reconciler:
+    <<: *php-build
+    environment: *php-env
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command:
+      - php
+      - artisan
+      - invoices:reconcile
+      - --watch
+      - --interval=10
+      - --stale-timeout=300
+    init: true
+    restart: unless-stopped
+
+  fastapi:
+    <<: *python-build
+    environment: *python-env
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      mock-dian:
+        condition: service_started
+    command:
+      - uvicorn
+      - app.main:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --workers=1
+    ports:
+      - "${FASTAPI_PORT:-8000}:8000"
+    volumes:
+      - contingency_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    init: true
+    restart: unless-stopped
+
+  mock-dian:
+    <<: *python-build
+    environment:
+      <<: *python-env
+    command:
+      - uvicorn
+      - app.mock_provider:app
+      - --host=0.0.0.0
+      - --port=8000
+      - --workers=1
+    ports:
+      - "${MOCK_DIAN_PORT:-8001}:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    init: true
+    restart: unless-stopped
+
+  contingency-worker:
+    <<: *python-build
+    environment: *python-env
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      fastapi:
+        condition: service_started
+    command: ["python", "-m", "app.contingency_worker"]
+    volumes:
+      - contingency_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,sys,time; p='/tmp/contingency-worker.heartbeat'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 60 else 1)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    init: true
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  mysql_test_data:
+  redis_data:
+  contingency_data:

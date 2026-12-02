@@ -1,0 +1,6 @@
+﻿
+[2026-12-02 02:16:57] local.WARNING: redis_unavailable {"error":"signing_queue_unavailable: Redis::eval(): 
+php_network_getaddresses: getaddrinfo for redis failed: Temporary failure in name 
+resolution","consecutive_failures":1} 
+
+

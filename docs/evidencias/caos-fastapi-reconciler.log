@@ -1,0 +1,9 @@
+﻿
+[2026-12-02 01:29:09] local.INFO: invoices.reconcile.completed 
+{"recovered":400,"signed":7,"outbox_done":107,"republished":1300,"outbox_failed":0} 
+[2026-12-02 01:29:27] local.INFO: invoices.reconcile.completed 
+{"recovered":400,"signed":35,"outbox_done":35,"republished":0,"outbox_failed":0} 
+[2026-12-02 02:23:21] local.INFO: invoices.reconcile.completed 
+{"recovered":9301,"signed":0,"outbox_done":0,"republished":900,"outbox_failed":0} 
+
+

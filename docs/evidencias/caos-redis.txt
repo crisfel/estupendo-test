@@ -1,0 +1,16 @@
+Prueba: docker-compose stop redis; Start-Sleep -Seconds 15; docker-compose start redis.
+
+Antes:
+  invoices: queued=26000, processing=200, signed=223800
+  dispatch_outbox: published=26200, done=223800
+
+Después:
+  invoices: queued=25000, processing=200, signed=224800
+  dispatch_outbox: published=25200, done=224800
+
+Relay (2026-12-02 02:16:57):
+  local.WARNING: redis_unavailable {"error":"signing_queue_unavailable: Redis::eval():
+  php_network_getaddresses: getaddrinfo for redis failed: Temporary failure in name resolution",
+  "consecutive_failures":1}
+
+Resultado: 0 facturas perdidas. El outbox retuvo las notas y el relay las publicó al volver Redis.

@@ -1,0 +1,36 @@
+# Plantilla de .dockerignore raíz.
+# Copiar a la raíz del repositorio:
+#   Copy-Item app\Docker\dockerignore.root .dockerignore
+#
+# El contexto de build es la raíz del proyecto. Se excluye todo lo que no debe
+# viajar a la imagen: dependencias locales, artefactos, secretos y evidencias.
+
+.git
+.gitignore
+.gitattributes
+.git-blame-ignore-revs
+
+node_modules
+public/build
+public/hot
+
+vendor
+
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
+bootstrap/cache/*.php
+
+.env
+.env.*
+*.pem
+*.key
+
+docs/evidencias
+docs/ENTREGA
+
+*.log
+.DS_Store
+Thumbs.db

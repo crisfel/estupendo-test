@@ -1,0 +1,13 @@
+Prueba: docker kill del contenedor fastapi; espera; docker start fastapi.
+
+Evidencia retenida:
+  - FastAPI volvió a arrancar a las 02:18:05–06; en el log se ve "Application startup
+    complete" y "Uvicorn running on http://0.0.0.0:8000" después del kill.
+  - Workers registraron errores de conexión mientras FastAPI estaba caído.
+  - Reconciler (2026-12-02 02:23:21): {"recovered":9301,"signed":0,"outbox_done":0,
+    "republished":900,"outbox_failed":0}. Las recuperaciones de 400 a las 01:29 son
+    anteriores al kill y no pertenecen a este caos.
+  - Estado final: invoices signed=250000, processing=0, dispatch_outbox done=250000.
+
+Resultado: 0 facturas perdidas. Las firmas persistidas no se duplicaron; la clave
+primaria signature_requests.invoice_id y la escritura por lote son la garantía.

@@ -1,0 +1,22 @@
+{
+  "counters": {
+    "claim_conflicts_total": 13206,
+    "idempotent_replay_total": 13081,
+    "invoices_received_total": 37308,
+    "pending_batches_total": 2,
+    "provider_calls_total": 340,
+    "provider_corrupt_total": 7,
+    "provider_http_503_total": 73,
+    "provider_success_total": 246,
+    "provider_timeout_total": 14,
+    "response_200_total": 940,
+    "response_202_total": 2,
+    "response_404_total": 152,
+    "sign_requests_total": 381,
+    "signed_total": 24102
+  },
+  "uptime_seconds": 4549.233,
+  "circuit_state": "closed",
+  "circuit_consecutive_failures": 0,
+  "circuit_retry_after_seconds": 0.0
+}

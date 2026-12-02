@@ -1,0 +1,10 @@
+﻿
+2026-12-02T02:16:52.140206875Z {"ts": "2026-12-02T02:16:52.138Z", "level": "ERROR", "logger": "asyncio", "message": 
+"Future exception was never retrieved\nfuture: <Future finished exception=gaierror(-3, 'Temporary failure in name 
+resolution')>", "exception": "socket.gaierror: [Errno -3] Temporary failure in name resolution"}
+2026-12-02T02:18:05.987120230Z INFO:     Started server process [7]
+2026-12-02T02:18:05.987185540Z INFO:     Waiting for application startup.
+2026-12-02T02:18:06.167174232Z INFO:     Application startup complete.
+2026-12-02T02:18:06.182037568Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+
+

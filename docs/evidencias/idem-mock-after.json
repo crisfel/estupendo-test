@@ -1,0 +1,10 @@
+{
+  "requests": 3793,
+  "unique_keys": 2614,
+  "idempotent_hits": 191,
+  "status_503": 894,
+  "status_429": 0,
+  "corrupt": 94,
+  "timeouts": 95,
+  "signed_invoices": 250002
+}

@@ -1,0 +1,13 @@
+# Dependencias del microservicio de firma (Python 3.12).
+# Versiones acotadas: se permiten parches/minors dentro del rango, nunca saltos de major.
+# cryptography es una dependencia opcional de PyMySQL (motor de aiomysql) necesaria para
+# autenticar contra MySQL 8.0, cuyo plugin por defecto es caching_sha2_password.
+fastapi>=0.115,<0.120
+uvicorn[standard]>=0.32,<0.36
+httpx>=0.27,<0.29
+aiomysql>=0.2,<0.3
+redis>=5.0,<7.0
+pydantic>=2.9,<3.0
+cryptography>=42,<47
+pytest>=8.3,<9.0
+pytest-asyncio>=0.24,<2.0

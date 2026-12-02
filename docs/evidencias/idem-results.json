@@ -1,0 +1,42 @@
+[
+  {
+    "http_status": 200,
+    "invoice_id": 999000002,
+    "signature": "VzMXAhHhhBjkLxqkiwlMD8zCmiYwYpNwCTzxxT5br9M=",
+    "provider_reference": "DIAN-3FCF2D9E31F9443EB10A",
+    "attempts": 2,
+    "provider_calls": 0
+  },
+  {
+    "http_status": 200,
+    "invoice_id": 999000002,
+    "signature": "VzMXAhHhhBjkLxqkiwlMD8zCmiYwYpNwCTzxxT5br9M=",
+    "provider_reference": "DIAN-3FCF2D9E31F9443EB10A",
+    "attempts": 2,
+    "provider_calls": 0
+  },
+  {
+    "http_status": 200,
+    "invoice_id": 999000002,
+    "signature": "VzMXAhHhhBjkLxqkiwlMD8zCmiYwYpNwCTzxxT5br9M=",
+    "provider_reference": "DIAN-3FCF2D9E31F9443EB10A",
+    "attempts": 2,
+    "provider_calls": 0
+  },
+  {
+    "http_status": 200,
+    "invoice_id": 999000002,
+    "signature": "VzMXAhHhhBjkLxqkiwlMD8zCmiYwYpNwCTzxxT5br9M=",
+    "provider_reference": "DIAN-3FCF2D9E31F9443EB10A",
+    "attempts": 2,
+    "provider_calls": 0
+  },
+  {
+    "http_status": 200,
+    "invoice_id": 999000002,
+    "signature": "VzMXAhHhhBjkLxqkiwlMD8zCmiYwYpNwCTzxxT5br9M=",
+    "provider_reference": "DIAN-3FCF2D9E31F9443EB10A",
+    "attempts": 2,
+    "provider_calls": 2
+  }
+]

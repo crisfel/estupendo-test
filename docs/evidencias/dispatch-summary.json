@@ -1,0 +1,41 @@
+{
+  "note": "Resumen de la corrida real. Las lineas JSON originales de cada proceso no se archivaron como archivos separados; los valores son los reportados por los tres comandos invoices:dispatch.",
+  "batch_size": 500,
+  "processes": [
+    {
+      "process": 1,
+      "claimed": 114000,
+      "batches": 228,
+      "queries": 691,
+      "elapsed_ms": 91491,
+      "peak_memory_bytes": 27262976,
+      "deadlock_retries": 0
+    },
+    {
+      "process": 2,
+      "claimed": 75000,
+      "batches": 150,
+      "queries": 459,
+      "elapsed_ms": 74718,
+      "peak_memory_bytes": 27262976,
+      "deadlock_retries": 0
+    },
+    {
+      "process": 3,
+      "claimed": 61000,
+      "batches": 122,
+      "queries": 373,
+      "elapsed_ms": 64390,
+      "peak_memory_bytes": 27262976,
+      "deadlock_retries": 0
+    }
+  ],
+  "totals": {
+    "claimed": 250000,
+    "batches": 500,
+    "queries": 1523,
+    "wall_ms": 91491,
+    "peak_memory_bytes": 27262976,
+    "deadlock_retries": 0
+  }
+}

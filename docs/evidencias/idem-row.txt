@@ -1,0 +1,4 @@
+﻿filas
+1
+invoice_id	status	attempts	signature_prefix	provider_reference	signed_at
+999000002	signed	2	VzMXAhHhhBjkLxqk	DIAN-3FCF2D9E31F9443EB10A	2026-12-02 03:26:07.090
